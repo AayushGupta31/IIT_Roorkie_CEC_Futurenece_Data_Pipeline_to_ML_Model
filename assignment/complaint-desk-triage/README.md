@@ -33,7 +33,7 @@ python run_llm.py
 python compare.py
 ```
 
-`make_eval40.py` deterministically samples five examples per desk using a stable hash of `LEARNER_ID`. Run it once per learner ID. `run_classical.py` reports the audit, trains only on the training split, scores the held-out split, logs parameters/metrics/confusion matrix to MLflow, and writes the model to `outputs/`. `run_drift.py` scores the saved classical model and reports desk mix and metrics on `drift_window.csv`. `run_llm.py` sends one request per eval-40 complaint with no automatic retries, stores the prompt and exact raw responses, applies the documented exact-label mapping rule, and logs its results to MLflow. The API request count is printed; count any manual retries against your course limit.
+`make_eval40.py` reproduces the course sampler, deterministically selecting five examples per desk using a stable hash of `LEARNER_ID`. Run it once per learner ID. `run_classical.py` reports the audit, trains only on the training split, scores the held-out split, logs parameters/metrics/confusion matrix to MLflow, and writes the model to `outputs/`. `run_drift.py` scores the saved classical model and reports desk mix and metrics on `drift_window.csv`. `run_llm.py` sends one request per eval-40 complaint with no automatic retries, stores the prompt and exact raw responses, applies the documented exact-label mapping rule, and logs its results to MLflow. The API request count is printed; count any manual retries against your course limit.
 
 Open the experiment UI in a separate terminal with:
 
@@ -47,8 +47,8 @@ The generated `outputs/`, `mlflow.db*`, and all files in `data/` are ignored by 
 
 The model and prompt use the eight desk labels from the brief: `Credit reporting`, `Debt collection`, `Cards`, `Bank and transfers`, `Mortgage`, `Student loan`, `Vehicle loan`, and `Other lending`. LLM answers are mapped only after trimming surrounding whitespace and case-folding; the resulting full string must exactly match one label. Anything else is counted as unparseable and incorrect. No fuzzy matching or silent fallback is used.
 
-## Results to complete
+## Results and remaining work
 
-The scripts print measured values from your local course files; no results are fabricated in this repository. Add your actual scores and one-page case-study memo after running the workflow. Use the required memo headings: Situation, What I built, Results, What I would deploy, Risks, and What I would monitor. Complete the task gate with your exact original prompt/response, two specific weaknesses, and the corrected prompt/response.
+The measured classical results are in `submission_response.md` and `memo.md`. The LLM evaluation and task gate remain incomplete. Complete the task gate with your exact original prompt/response, two specific weaknesses, and the corrected prompt/response.
 
 This folder currently implements Tier C only. Complete Tier B and Tier A tasks from the learner brief before claiming those tiers.

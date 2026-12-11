@@ -1,16 +1,42 @@
 import unittest
+import os
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
 from triage import DESKS, audit, evaluate, load_complaints
 from run_llm import map_answer
-from make_eval40 import learner_seed
+from make_eval40 import learner_seed, main as make_eval40
 
 
 class TriageTests(unittest.TestCase):
     def test_eval40_seed_normalizes_learner_id(self):
         self.assertEqual(learner_seed(" C4-017 "), learner_seed("c4-017"))
         self.assertNotEqual(learner_seed("c4-017"), learner_seed("c4-018"))
+
+    def test_eval40_matches_course_sampling_order(self):
+        frame = pd.DataFrame(
+            [{"desk": desk, "narrative": str(index), "row_id": index}
+             for index, desk in enumerate(desk for desk in DESKS for _ in range(7))]
+        )
+        expected = [
+            45, 19, 13, 53, 30, 34, 54, 27, 51, 18, 50, 43, 29, 9, 11, 21, 20, 8, 33, 2,
+            17, 48, 46, 38, 32, 35, 49, 1, 23, 22, 24, 40, 6, 3, 10, 16, 37, 39, 44, 4,
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / "data"
+            data.mkdir()
+            frame.to_csv(data / "eval_pool.csv", index=False)
+            original_dir = os.getcwd()
+            try:
+                os.chdir(directory)
+                with patch.dict(os.environ, {"LEARNER_ID": "c4-017"}):
+                    make_eval40()
+                self.assertEqual(pd.read_csv(data / "eval40.csv")["row_id"].tolist(), expected)
+            finally:
+                os.chdir(original_dir)
 
     def test_audit_counts_all_rows_in_repeated_openings(self):
         frame = pd.DataFrame(

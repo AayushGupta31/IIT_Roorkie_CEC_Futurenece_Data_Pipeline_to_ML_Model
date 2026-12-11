@@ -28,17 +28,18 @@ def main() -> None:
     if missing:
         raise ValueError(f"{pool_path} is missing required columns: {sorted(missing)}")
 
-    chunks = []
+    unknown = set(pool[LABEL_COLUMN]) - set(DESKS)
+    if unknown:
+        raise ValueError(f"Unknown desk labels: {sorted(unknown)}")
     for desk in DESKS:
         desk_rows = pool.loc[pool[LABEL_COLUMN].eq(desk)]
         if len(desk_rows) < 5:
             raise ValueError(f"Need at least five rows for {desk}; found {len(desk_rows)}")
-        chunks.append(desk_rows.sample(n=5, random_state=learner_seed(learner_id)))
 
+    seed = learner_seed(learner_id)
+    sampled = pool.groupby(LABEL_COLUMN, group_keys=False).sample(n=5, random_state=seed)
     output_path = Path("data/eval40.csv")
-    pd.concat(chunks).sample(frac=1, random_state=learner_seed(learner_id)).to_csv(
-        output_path, index=False
-    )
+    sampled.sample(frac=1, random_state=seed).reset_index(drop=True).to_csv(output_path, index=False)
     saved = pd.read_csv(output_path)
     if len(saved) != 40 or not saved[LABEL_COLUMN].value_counts().reindex(DESKS, fill_value=0).eq(5).all():
         raise RuntimeError("Generated eval-40 does not contain exactly five examples per desk.")

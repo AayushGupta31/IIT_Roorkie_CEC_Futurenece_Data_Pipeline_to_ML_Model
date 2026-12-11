@@ -4,10 +4,10 @@
 Halden Credit needs to route customer complaints to the right service desk. A wrong route can delay resolution. I trained a text classifier on the supplied 20,000-row sample and tested it on a stratified holdout; I also evaluated it on the supplied later-period drift window.
 
 ## What I built
-I audited the data, then trained a TF-IDF word-unigram/bigram and logistic-regression pipeline using a stratified 80/20 split (seed 42). I logged the model, parameters, metrics, and confusion matrix to local MLflow. The workflow also includes a learner-specific eval-40 builder and an LLM evaluation script, but those were not run because no learner ID or provider credentials were configured.
+I audited the data, then trained a TF-IDF word-unigram/bigram and logistic-regression pipeline using a stratified 80/20 split (seed 42). I logged the model, parameters, metrics, and confusion matrix to local MLflow. I evaluated the classifier on the learner-specific eval-40; the LLM evaluation was not run because no provider credentials were configured.
 
 ## Results
-The most common desk was Credit reporting (60.43%); the majority-class baseline was 60.43%. Holdout accuracy was 85.43%, macro-F1 was 0.679, and there were 145.75 misroutes per 1,000. Performance was uneven: recall was 96.6% for Credit reporting but 29.3% for Vehicle loan and 10.2% for Other lending. The largest error was Debt collection routed to Credit reporting (160 cases).
+The most common desk was Credit reporting (60.43%); the majority-class baseline was 60.43%. Holdout accuracy was 85.43%, macro-F1 was 0.679, and there were 145.75 misroutes per 1,000. Performance was uneven: recall was 96.6% for Credit reporting but 29.3% for Vehicle loan and 10.2% for Other lending. The largest error was Debt collection routed to Credit reporting (160 cases). On the balanced, learner-specific eval-40, the classifier achieved 50% accuracy and 0.446 macro-F1 (20 of 40 correct); this small balanced set differs from the holdout distribution.
 
 On the 2,000-row later-period window, accuracy was 81.65%, macro-F1 was 0.636, and misroutes were 183.5 per 1,000. The Credit reporting share fell from 60.43% in the training sample to 53.55% in the drift window, while Bank and transfers rose from 9.86% to 14.40%. This is evidence of a distribution and performance shift, not proof of its cause.
 
