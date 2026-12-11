@@ -10,7 +10,8 @@ from triage import DESKS, LABEL_COLUMN, REQUIRED_COLUMNS, TEXT_COLUMN
 
 
 def learner_seed(learner_id: str) -> int:
-    digest = hashlib.sha256(learner_id.encode("utf-8")).digest()
+    normalized_id = learner_id.strip().lower()
+    digest = hashlib.sha256(normalized_id.encode("utf-8")).digest()
     return int.from_bytes(digest[:4], byteorder="big", signed=False)
 
 

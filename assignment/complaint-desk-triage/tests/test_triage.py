@@ -4,9 +4,14 @@ import pandas as pd
 
 from triage import DESKS, audit, evaluate, load_complaints
 from run_llm import map_answer
+from make_eval40 import learner_seed
 
 
 class TriageTests(unittest.TestCase):
+    def test_eval40_seed_normalizes_learner_id(self):
+        self.assertEqual(learner_seed(" C4-017 "), learner_seed("c4-017"))
+        self.assertNotEqual(learner_seed("c4-017"), learner_seed("c4-018"))
+
     def test_audit_counts_all_rows_in_repeated_openings(self):
         frame = pd.DataFrame(
             {

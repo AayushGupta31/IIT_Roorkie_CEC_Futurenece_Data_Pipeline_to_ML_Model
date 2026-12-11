@@ -92,7 +92,7 @@ def main() -> None:
     unparseable = int(outputs["mapped_desk"].isna().sum())
     metrics["unparseable_answers"] = unparseable
 
-    mlflow.set_tracking_uri("file:./mlruns")
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment("halden-complaint-desk")
     with mlflow.start_run(run_name="llm-eval40") as run:
         mlflow.log_params(

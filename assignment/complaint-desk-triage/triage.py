@@ -109,7 +109,7 @@ def train_and_log(frame: pd.DataFrame, output_dir: str | Path = "outputs") -> di
     model_path = output / "classical_router.joblib"
     joblib.dump(model, model_path)
 
-    mlflow.set_tracking_uri("file:./mlruns")
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment("halden-complaint-desk")
     with mlflow.start_run(run_name="tfidf-logistic-regression") as run:
         mlflow.log_params(

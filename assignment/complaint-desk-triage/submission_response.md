@@ -1,74 +1,52 @@
-# Halden Credit: Complaint Desk Triage
-
-> **Submission status: incomplete draft.** This project contains the Tier C implementation, but the course data, learner ID, and provider credentials were not available when this response was prepared. Do not submit the Results or Task Gate sections as completed until you replace the marked fields with outputs from your own run. No scores or model responses have been invented.
+# Halden Credit: Complaint Desk Triage — Submission Results
 
 **GitHub repository:** [IIT_Roorkie_CEC_Futurenece_Data_Pipeline_to_ML_Model](https://github.com/AayushGupta31/IIT_Roorkie_CEC_Futurenece_Data_Pipeline_to_ML_Model)
-
-**Project folder and branch:** [Complaint Desk Triage on `assignment/complaint-desk-triage`](https://github.com/AayushGupta31/IIT_Roorkie_CEC_Futurenece_Data_Pipeline_to_ML_Model/tree/assignment/complaint-desk-triage/assignment/complaint-desk-triage)
+**Project folder:** [`assignment/complaint-desk-triage`](https://github.com/AayushGupta31/IIT_Roorkie_CEC_Futurenece_Data_Pipeline_to_ML_Model/tree/assignment/complaint-desk-triage/assignment/complaint-desk-triage)
+**Completed locally:** Tier C classical data audit and model evaluation, plus a later-period drift evaluation.
+**Not completed:** Learner-specific eval-40, LLM comparison, and exact-prompt task gate. The supplied ZIP contains the data files, but no provider run or API credentials; no learner ID was configured. This response does not invent these results.
 
 ## Situation
 
-Halden Credit needs to route each customer complaint to the appropriate service desk. A wrong route can delay resolution and keep the customer's response clock running. The project compares a conventional text classifier with an LLM-based router, using the course-provided complaint data and a learner-specific evaluation sample.
+Halden Credit needs to route complaints to one of eight service desks. Misrouting can delay resolution. I evaluated a TF-IDF/logistic-regression classifier on a fixed stratified holdout from the supplied 20,000-row sample and separately on the supplied 2,000-row later-period drift window.
 
 ## What I built
 
-The Tier C project provides:
-
-- A data audit for desk distribution, majority-class accuracy, narrative lengths, masked-token share, and repeated first-60-character openings.
-- A TF-IDF and logistic-regression classifier using word unigrams and bigrams, a stratified 80/20 holdout split, and random seed 42.
-- A deterministic eval-40 builder that selects five examples per desk using the learner ID.
-- An OpenAI-compatible LLM router that makes one request per eval-40 row, records raw responses, and accepts only a complete desk label after trimming whitespace and case-folding.
-- Accuracy, macro-F1, misroutes per 1,000, confusion-matrix, and MLflow logging for the implemented runs.
-
-The code is in the project folder linked above. Setup and commands are in [`README.md`](README.md). The provided implementation covers Tier C only; it does not claim completion of Tiers A or B.
+- Audited desk mix, majority-class accuracy, narrative length, masked-token share, and repeated first-60-character openings.
+- Trained a TF-IDF word unigram/bigram and logistic-regression pipeline with a stratified 80/20 split and seed 42.
+- Logged parameters, metrics, confusion matrix, and model artifact to local MLflow (SQLite).
+- Scored the saved classifier on the later-period drift window.
+- Added scripts for learner-specific eval-40 generation, OpenAI-compatible LLM evaluation, and router comparison. Those LLM-dependent steps were not run.
 
 ## Results
 
-**Results are not yet measured.** The required `halden_sample.csv`, `eval_pool.csv`, learner ID, and LLM provider configuration were not present, so neither router was run on assignment data. Fill this table from `outputs/` after running the project:
+| Evaluation | Rows | Majority baseline | Accuracy | Macro-F1 | Misroutes per 1,000 |
+|---|---:|---:|---:|---:|---:|
+| Stratified holdout (20%) | 4,000 | 60.43% | 85.43% | 0.6790 | 145.75 |
+| Later-period drift window | 2,000 | 53.55% | 81.65% | 0.6358 | 183.50 |
+| Learner-specific eval-40 / LLM | — | — | Not run | Not run | Not run |
 
-| Measure | Classical router | LLM router |
-|---|---:|---:|
-| Evaluation set | Held-out 20% split | Learner-specific eval-40 |
-| Accuracy | `[fill from run output]` | `[fill from run output]` |
-| Macro-F1 | `[fill from run output]` | `[fill from run output]` |
-| Misroutes per 1,000 | `[fill from run output]` | `[fill from run output]` |
-| Unparseable LLM answers | Not applicable | `[fill from run output]` |
-| Majority-desk baseline accuracy | `[fill from data audit]` | N/A |
+The source sample has 20,000 rows. Credit reporting is 60.43% of it; median narrative length is 790 characters, the 99th percentile is 4,826 characters, 84.95% of narratives contain `XXXX`, and 5,174 rows have a repeated first-60-character opening.
 
-Add a short, evidence-based interpretation of the results and confusion matrix here after running the workflow. Do not infer a winner from unmeasured results.
+Holdout recall was 96.6% for Credit reporting, 58.0% for Debt collection, 73.1% for Cards, 88.6% for Bank and transfers, 69.2% for Mortgage, 78.0% for Student loan, 29.3% for Vehicle loan, and 10.2% for Other lending. The most frequent confusion was Debt collection routed as Credit reporting (160 complaints); Vehicle loan and Other lending are also weak. The later-period window has a lower Credit reporting share (53.55%) and higher Bank and transfers share (14.40%) than the source sample (9.86%). Accuracy fell by 3.78 percentage points and macro-F1 by 0.0432 from holdout to drift window.
+
+The measured holdout accuracy (85.43%) and macro-F1 (0.6790) are below the faculty notes’ calibration values (86.2% and 0.698); those reference values are not substituted for this run’s results. The local classical MLflow run ID is `dda7f2a9d9a240cd8365c1e74e30565c`. Generated data, model, and MLflow database are local and excluded from Git.
 
 ## What I would deploy
 
-I cannot select a winning router without the measured holdout and eval-40 results. As a provisional approach, I would run the chosen candidate in shadow mode or decision support with human review, not autonomous routing. I would consider production routing only after validating per-desk performance, reviewing errors with operational staff, and setting an agreed performance threshold and fallback process.
+I would not deploy this model for autonomous routing. I would begin with shadow mode or decision support plus human review, especially for Vehicle loan and Other lending. I would reconsider after improving and validating each desk’s recall and macro-F1 on an appropriately sampled evaluation set.
 
 ## Risks
 
-- The dataset may be imbalanced, and overall accuracy can hide weak performance on less frequent desks.
-- The LLM may return explanations, punctuation, or an invalid label; the implemented exact-match rule counts such responses as unparseable rather than guessing.
-- Customer narratives may contain sensitive information or instructions that should not influence the routing task.
-- Provider outages, changes in model behavior, latency, or API cost could affect operations.
-- Historical complaints may not represent future product mix or language, so performance may drift.
-- No empirical error patterns or measured guardrail costs are available until the course data and provider run are evaluated.
+Class imbalance makes aggregate accuracy conceal poor minority-desk performance. Masked narratives and repeated openings may limit generalization. Later-period performance is lower than holdout performance, and the observed desk mix has shifted. Provider outages, invalid LLM labels, latency, cost, and model behavior changes remain untested because no LLM request was made.
 
 ## What I would monitor
 
-After deployment, I would track per-desk precision/recall or equivalent error rates, macro-F1, confusion patterns, human corrections and reroutes, unparseable LLM responses, provider failures and latency, and API cost. I would also monitor incoming desk/product mix, narrative availability and length, and changes in input data. I would review these measures regularly against agreed thresholds and route low-confidence or invalid outputs to human review.
+Track per-desk precision/recall, macro-F1, confusion patterns, human corrections and reroutes, incoming desk mix, narrative availability/masking, provider errors and latency, and API cost. Review drift-window performance regularly and send uncertain or underperforming cases to human review.
 
 ## Task gate: exact prompt and response
 
-This gate is **not completed** because no provider call was made and no raw model response is available. The project records exact prompts and raw responses in `outputs/llm_eval40_answers.csv` when run. Paste the actual original task-gate prompt and its raw response here:
+**Status: not completed.** The required original prompt, raw model response, two response-specific weaknesses, corrected prompt, and corrected raw response are not present in the supplied archive. No provider request was made, so I cannot truthfully fill these fields. Do not treat the routing prompt template as evidence for this separate task gate. Complete the gate with the actual prompt and unedited provider responses before submitting if it is required for your course tier.
 
-**Original prompt:** `[paste the exact prompt you submitted]`
+## Remaining before a full Tier C submission
 
-**Original response:** `[paste the exact unedited model response]`
-
-**Two specific weaknesses found in that response:**
-
-1. `[describe a concrete weakness in the actual response]`
-2. `[describe a second concrete weakness in the actual response]`
-
-**Corrected prompt:** `[paste the revised prompt you submitted]`
-
-**Corrected response:** `[paste the exact unedited response to the revised prompt]`
-
-Do not treat the routing prompt template in `run_llm.py` as the task-gate prompt unless it is in fact the prompt used for your required gate. Keep provider keys and other secrets out of this submission.
+Set the exact course learner ID and configure a provider key locally in `.env` (do not commit or paste the key). Then run `make_eval40.py`, `run_llm.py`, and `compare.py`; save the actual prompt-gate inputs and raw responses required by the brief. The current implementation does not claim Tier A or Tier B completion.

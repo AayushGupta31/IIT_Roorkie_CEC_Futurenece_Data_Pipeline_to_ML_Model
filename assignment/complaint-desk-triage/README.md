@@ -28,19 +28,20 @@ Create your own API key with a supported OpenAI-compatible provider. Copy `.env.
 ```bash
 python make_eval40.py
 python run_classical.py
+python run_drift.py
 python run_llm.py
 python compare.py
 ```
 
-`make_eval40.py` deterministically samples five examples per desk using a stable hash of `LEARNER_ID`. Run it once per learner ID. `run_classical.py` reports the audit, trains only on the training split, scores the held-out split, logs parameters/metrics/confusion matrix to MLflow, and writes the model to `outputs/`. `run_llm.py` sends one request per eval-40 complaint with no automatic retries, stores the prompt and exact raw responses, applies the documented exact-label mapping rule, and logs its results to MLflow. The API request count is printed; count any manual retries against your course limit.
+`make_eval40.py` deterministically samples five examples per desk using a stable hash of `LEARNER_ID`. Run it once per learner ID. `run_classical.py` reports the audit, trains only on the training split, scores the held-out split, logs parameters/metrics/confusion matrix to MLflow, and writes the model to `outputs/`. `run_drift.py` scores the saved classical model and reports desk mix and metrics on `drift_window.csv`. `run_llm.py` sends one request per eval-40 complaint with no automatic retries, stores the prompt and exact raw responses, applies the documented exact-label mapping rule, and logs its results to MLflow. The API request count is printed; count any manual retries against your course limit.
 
 Open the experiment UI in a separate terminal with:
 
 ```bash
-mlflow ui --backend-store-uri ./mlruns
+mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-The generated `outputs/`, `mlruns/`, eval-40, and data files are ignored by Git to protect course data and personal outputs. After running the work, include the required MLflow evidence and your own results in your submission repository as permitted by your course rules.
+The generated `outputs/`, `mlflow.db*`, and all files in `data/` are ignored by Git to protect course data and personal outputs. After running the work, include the required MLflow evidence and your own results in your submission repository as permitted by your course rules.
 
 ## Desk labels and answer mapping
 

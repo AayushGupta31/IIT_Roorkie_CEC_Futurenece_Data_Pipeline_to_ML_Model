@@ -1,24 +1,21 @@
 # Halden Credit: Complaint Desk Triage
 
 ## Situation
-Halden needs to route customer complaints to one of eight desks. A misroute delays handling and keeps the customer’s response clock running. I compared a trained text classifier with an LLM router using CFPB complaint narratives.
+Halden Credit needs to route customer complaints to the right service desk. A wrong route can delay resolution. I trained a text classifier on the supplied 20,000-row sample and tested it on a stratified holdout; I also evaluated it on the supplied later-period drift window.
 
 ## What I built
-I audited the supplied sample and trained a TF-IDF/logistic-regression router with a fixed, stratified 80/20 split. I logged its parameters, held-out metrics, and confusion matrix to MLflow. I prompted an LLM to choose one desk and evaluated both routers on my learner-specific eval-40.
+I audited the data, then trained a TF-IDF word-unigram/bigram and logistic-regression pipeline using a stratified 80/20 split (seed 42). I logged the model, parameters, metrics, and confusion matrix to local MLflow. The workflow also includes a learner-specific eval-40 builder and an LLM evaluation script, but those were not run because no learner ID or provider credentials were configured.
 
 ## Results
-| Router | Eval-40 accuracy | Eval-40 macro-F1 | Misroutes per 1,000 |
-|---|---:|---:|---:|
-| TF-IDF + logistic regression | [fill from outputs/eval40_comparison.csv] | [ ] | [ ] |
-| LLM ([provider/model]) | [fill from outputs/eval40_comparison.csv] | [ ] | [ ] |
+The most common desk was Credit reporting (60.43%); the majority-class baseline was 60.43%. Holdout accuracy was 85.43%, macro-F1 was 0.679, and there were 145.75 misroutes per 1,000. Performance was uneven: recall was 96.6% for Credit reporting but 29.3% for Vehicle loan and 10.2% for Other lending. The largest error was Debt collection routed to Credit reporting (160 cases).
 
-The majority-desk baseline was [measured accuracy]. This shows why accuracy should be compared with a baseline and read alongside macro-F1. [Add one evidence-based observation about the re-route queue.]
+On the 2,000-row later-period window, accuracy was 81.65%, macro-F1 was 0.636, and misroutes were 183.5 per 1,000. The Credit reporting share fell from 60.43% in the training sample to 53.55% in the drift window, while Bank and transfers rose from 9.86% to 14.40%. This is evidence of a distribution and performance shift, not proof of its cause.
 
 ## What I would deploy
-I would deploy [router] as [decision-support / other justified choice], with [human review/correction process]. I would reconsider if [specific metric and threshold]. When this router fails, [who is affected and how].
+I would not use this model for autonomous routing yet. I would run it in shadow mode or decision support with human review, prioritizing Vehicle loan and Other lending errors. I would reconsider only after improving and validating per-desk performance on a representative, learner-specific evaluation set.
 
 ## Risks
-[Describe observed failures, the measured guardrail cost if completed, and dataset limitations. Do not claim tests you did not run.]
+The class imbalance makes overall accuracy look stronger than minority-desk performance. Narratives are highly masked (84.95% contain `XXXX`) and 5,174 rows share a repeated first-60-character opening, so template language may influence results. The later-period results are worse than the holdout. The LLM comparison and task-gate prompt exercise remain unmeasured; no provider outputs are claimed.
 
 ## What I would monitor
-[Describe weekly checks based on your results: per-desk performance, re-routes, data/desk mix, narrative availability, and guardrail or provider failures.]
+I would track per-desk precision/recall, macro-F1, reroutes and human corrections, desk mix, missing or masked narrative rates, and the same measures on later-period data. I would set review thresholds with operations and route uncertain or low-performing desk predictions to a person.
